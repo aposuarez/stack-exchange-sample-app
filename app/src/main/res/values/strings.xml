@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Stack Exchange App</string>
+    <string name="lbl_loading">Loading...</string>
+    <string name="btn_back">BACK</string>
+    <string name="lbl_user_name">User Name: %s</string>
+    <string name="lbl_reputation">Reputation: %s</string>
+    <string name="lbl_location">Location: %s</string>
+    <string name="lbl_creation_date">Creation Date: %s</string>
+</resources>
