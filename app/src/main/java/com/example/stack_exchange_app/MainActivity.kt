@@ -6,6 +6,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.example.stack_exchange_app.databinding.ActivityMainBinding
 import com.example.stack_exchange_app.model.User
 import com.example.stack_exchange_app.ui.UserDetailsBottomSheet
@@ -27,12 +28,29 @@ class MainActivity : AppCompatActivity() {
 
     private fun bindView() {
         binding.searchButton.setOnClickListener {
-            viewModel.getUsers(binding.searchEditText.text.toString())
+            viewModel.setSearchName(binding.searchEditText.text.toString())
         }
 
+        val rvLayoutManager = LinearLayoutManager(this@MainActivity, LinearLayoutManager.VERTICAL, false)
         binding.recyclerView.apply {
-            layoutManager = LinearLayoutManager(this@MainActivity, LinearLayoutManager.VERTICAL, false)
+            layoutManager = rvLayoutManager
             adapter = userListAdapter
+            addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    super.onScrolled(recyclerView, dx, dy)
+
+                    if (dy <= 0) return // Only check when scrolling down
+
+                    val totalItemCount = rvLayoutManager.itemCount
+                    val lastVisibleItemPosition = rvLayoutManager.findLastVisibleItemPosition()
+
+                    if (viewModel.loading.value == false) {
+                        if (lastVisibleItemPosition >= totalItemCount - 1) {
+                            viewModel.getUsers(true)
+                        }
+                    }
+                }
+            })
         }
 
         userListAdapter.listener = object : MainAdapter.UserListAdapterListener {
@@ -53,6 +71,11 @@ class MainActivity : AppCompatActivity() {
                 binding.tvLoading.visibility = View.GONE
                 binding.recyclerView.visibility = View.VISIBLE
             }
+        }
+
+        viewModel.searchName.observe(this) {
+            //Reset page when search name changes.
+            viewModel.resetPage()
         }
 
     }

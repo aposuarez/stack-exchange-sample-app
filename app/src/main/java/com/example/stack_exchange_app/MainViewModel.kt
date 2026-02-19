@@ -21,13 +21,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _loading = MutableLiveData<Boolean>()
     val loading: LiveData<Boolean> = _loading
 
+    private val _searchName = MutableLiveData<String>(null)
+    val searchName: LiveData<String> = _searchName
+
+    private val _page = MutableLiveData<Int>(1)
+    val page: LiveData<Int> = _page
+
     init {
         val userDao = AppDatabase.getDatabase(application).userDao()
         repository = UserRepository(userDao)
         getUsers()
     }
 
-    fun getUsers(name: String ?= null) {
+    fun getUsers(didScroll : Boolean = false) {
         if (loading.value == true) return
         _loading.postValue(true)
 
@@ -35,7 +41,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val userList = mutableListOf<User>()
             userList.addAll(repository.getAllUsers())
 
-            if (name == null && userList.isNotEmpty()) {
+            if (!didScroll && searchName.value == null && userList.isNotEmpty()) {
                 // Don't call api anymore to prevent reaching
                 // the stack exchange API rate limits and
                 // just show the list from the database.
@@ -45,9 +51,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             else {
                 try {
-                    repository.getUsers(name)
+                    repository.getUsers(searchName.value, page.value ?: 1)
                     _users.postValue(repository.getAllUsers())
                     _loading.postValue(false)
+                    _page.postValue(page.value?.plus(1))
                 } catch (e: Exception) {
                     e.printStackTrace()
                     _loading.postValue(false)
@@ -55,5 +62,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    fun setSearchName(name: String) = _searchName.postValue(name)
+
+    fun resetPage() = _page.postValue(1)
 
 }
